@@ -1,0 +1,16 @@
+# PERD's build and Store settings for this workflow.
+# Guide: https://perd.app/docs/workflows/publishing/#compute-class-perdtoml
+
+[compute]
+# small is 2 vCPU and 8 GiB. The main operation, evaluate with five seeds on
+# the bundled 3W sample of 92,003 rows, took 18 s with held-out scoring and
+# 79 s with the original scoring on two cores, and the process peaked at
+# 404 MB. detect on a bundled instance takes about 2 s.
+class = "small"
+
+[workflow]
+summary = "Unsupervised anomaly detection for offshore wells on 3W sensor data, with z-score, isolation forest, LOF and PCA detectors scored on held-out instances against simple benchmarks."
+tags = ["anomaly-detection", "3w", "production", "well-monitoring", "isolation-forest", "lof", "pca", "oil-and-gas"]
+category = "Production"
+license = "MIT"
+homepage = "https://github.com/Mechtanium/perd-well-anomaly-3w"
