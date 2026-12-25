@@ -18,9 +18,10 @@ import math
 import threading
 from typing import Any, AsyncIterator, Iterator
 
-from perd_worker import WorkflowStreamInput, WorkflowStreamOutput, workflow
+from perd_worker import WorkflowData, WorkflowStreamInput, WorkflowStreamOutput, workflow
 
 import well_anomaly as w
+from user_files import table_of
 
 
 def _check(name: str, value: float, low: float, high: float) -> None:
@@ -87,6 +88,7 @@ async def evaluate(
     fit_normal: int = 6,
     seeds: int = 5,
     original_scoring: bool = False,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, str, int, float, float, float, float, float, float]:
     """Score the four detectors and two benchmarks against the expert labels of real 3W instances.
 
@@ -97,7 +99,10 @@ async def evaluate(
     - ``("split", well, test instances, test rows, share of anomalous rows, fit instances, 0, 0, 0)``
     - ``("progress", well, step, 0, 0, 0, 0, 0, 0)``
     - ``("score", detector, seed, precision, recall, F1, ROC AUC, alarm rate, false alarm rate)``
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     _check("fit_normal", fit_normal, 1, 1000)
     _check("seeds", seeds, 1, 20)
     rows = _evaluate(table, fit_normal, seeds, original_scoring)
@@ -122,6 +127,7 @@ async def detect(
     table: str = "",
     fit_rows: int = w.EXAMPLE_FIT_ROWS,
     seed: int = 42,
+    data: WorkflowData = None,
 ) -> WorkflowStreamOutput[str, int, str, float, float, float, float, float, int, int]:
     """Fit the detectors on the first rows of a sensor record, taken as normal operation, and score all rows.
 
@@ -131,7 +137,10 @@ async def detect(
 
     - ``("limits", 0, "", 0, z-score limit, forest limit, LOF limit, PCA limit, 0, -1)``
     - ``(part, row, timestamp, PCK, z-score, forest score, LOF score, PCA error, number of alarms, label)``, where part is "fit" or "scored" and label is the class of the row or -1 without one
+
+    ``data`` is a file with the same columns from PERD's file manager and takes the place of ``table``.
     """
+    table = await asyncio.to_thread(table_of, table, data)
     _check("fit_rows", fit_rows, 200, w.MAX_ROWS)
     _check("seed", seed, 0, 2**31 - 1)
     rows = _detect(table, fit_rows, seed)

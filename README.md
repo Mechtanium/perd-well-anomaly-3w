@@ -37,11 +37,11 @@ where:
 | `summarize` | input stream | Counts the alarms over a streamed record of readings | JSON text |
 | `monitor` | bidirectional | Scores readings live as they arrive | One row of scores per reading after the fitting rows |
 
-The page runs `detect`, `evaluate` and `reproduce`. Its first run needs no upload, because it opens on a bundled instance of an abrupt increase of the basic sediment and water (BSW) fraction in WELL-00001.
+The page runs `detect`, `evaluate` and `reproduce`. Its first run needs no file, because it opens on a bundled instance of an abrupt increase of the basic sediment and water (BSW) fraction in WELL-00001.
 
 ## Input data
 
-A sensor record for `detect` is a CSV file with one row per time step and the columns below. The bundled sample has a step of 10 s, and the window lengths of the features count rows, so a record with another step changes the time span of the windows.
+A sensor record for `detect` is a table with one row per time step and the columns below. The bundled sample has a step of 10 s, and the window lengths of the features count rows, so a record with another step changes the time span of the windows.
 
 | Column | Content |
 | --- | --- |
@@ -52,6 +52,10 @@ A sensor record for `detect` is a CSV file with one row per time step and the co
 | `class` | Optional 3W label, 0 for normal operation |
 
 The first rows, 3,000 by default, must show normal operation, because they fit the scaling and the detectors. A table for `evaluate` also needs the columns `instance` and `well`.
+
+## A file of your own
+
+On the page, choose **My file** and press **Sensor record**. The button offers the JSON files of PERD's file manager, and the operations read the chosen one themselves. A file is a list of records with the names of the columns above, such as `[{"pck": 8210000, "glck": 12100000, "tpt": 61.4}, ...]`. `python tools/to_json.py table.csv` turns a CSV file into one. In a call from Python, pass a connected file as `data`, or CSV text as `table`.
 
 ## Results
 

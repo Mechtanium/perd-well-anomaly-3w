@@ -1,6 +1,6 @@
 """The page of the well anomaly workflow, with the data and settings on the left.
 
-The Detection tab runs ``detect`` on one 3W instance or an uploaded record. The Evaluation tab runs ``evaluate`` and sets the detectors beside two benchmarks on held-out instances. The Reproduction tab runs ``reproduce`` and compares the metrics with the published ones.
+The Detection tab runs ``detect`` on one 3W instance or on a record of the user's. The Evaluation tab runs ``evaluate`` and sets the detectors beside two benchmarks on held-out instances. The Reproduction tab runs ``reproduce`` and compares the metrics with the published ones.
 """
 
 import json
@@ -8,6 +8,7 @@ import json
 import perdlit as pl
 
 import well_anomaly as w
+from user_files import read_once
 from workflow import detect, evaluate, reproduce
 
 DETECTOR_FIELDS = [4, 5, 6, 7]
@@ -30,21 +31,17 @@ def run_line(run: pl.Run, idle: str) -> None:
 
 # --------------------------------------------------------------------- sidebar
 instances = [row["instance"] for row in w.instance_list()]
-table, problem = "", None
+table, data, problem = "", None, None
 with pl.sidebar:
     pl.header("Sensor record")
-    source = pl.radio("Source", ["Bundled 3W instance", "Upload CSV"], key="source")
-    if source == "Upload CSV":
-        uploaded = pl.file_uploader(
-            "Sensor record", type=["csv"], key="upload", help="Columns pck, glck and tpt, optionally timestamp and class, one row per time step."
+    source = pl.radio("Source", ["Bundled 3W instance", "My file"], key="source")
+    if source == "My file":
+        data = pl.get_data(
+            "Sensor record", type="json", key="data", help="A list of records with the fields pck, glck and tpt, optionally timestamp and class, one per time step. tools/to_json.py in the workflow's repository makes one from a CSV file."
         )
-        if uploaded is not None:
-            table = uploaded.read().decode("utf-8", errors="replace")
-            try:
-                w.read_sensors(table)
-            except ValueError as error:
-                problem = str(error)
-        rows_available = max(table.count("\n") - 1, 201)
+        if data is not None:
+            _, problem = read_once(pl.session_state, data, w.read_sensors)
+        rows_available = max(len(data) if data is not None and data.is_records else 0, 201)
     else:
         chosen = pl.selectbox("Instance", instances, index=instances.index(w.EXAMPLE_INSTANCE), key="instance")
         table = w.instance_csv(chosen)
@@ -88,9 +85,9 @@ with detect_tab:
     run = pl.button(
         "Detect anomalies",
         callable=detect,
-        kwargs={"table": table, "fit_rows": fit_rows, "seed": seed},
+        kwargs={**({"table": table} if data is None else {"data": data}), "fit_rows": fit_rows, "seed": seed},
         key="detect",
-        disabled=bool(problem) or (source == "Upload CSV" and not table),
+        disabled=bool(problem) or (source == "My file" and data is None),
     )
     run_line(run, "A bundled instance takes about 5 s.")
     if fit_rows >= rows_available:
